@@ -14,85 +14,55 @@ const TeamWrapper = styled.div`
   background-repeat: no-repeat;
 `;
 
-const Wrapper = styled.div`
-  display: grid;
-  place-items: center;
-`;
-
 /**
- * Uniform headshot frame.
- *
- * The source images range from 600x668 to 3456x5184 and from 0.67 to 1.00
- * aspect, and were declared as width={150} height={50} (3:1) against portrait
- * photographs - so each one rendered at its own intrinsic ratio and the taller
- * ones filled the viewport. Every member now gets the same 3:4 box with the
- * crop anchored near the top, so faces stay in frame and all five match.
- *
- * Source files are untouched: next/image serves resized renditions from the
- * full-quality originals, so high-DPI screens still get a sharp image.
+ * One frame for every member: 16:9, accent border, soft shadow, no clip-path.
+ * The 16:9 promo images (name lettering baked in) fill it exactly, so nothing
+ * is cropped. Portrait photos are cover-cropped; set `focus` per member to
+ * keep the face or subject in frame.
  */
-const HeadshotFrame = styled.div`
+export const Frame = styled.div`
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 4;
-  /* 420 x 560 - the max-height cap expressed as width, so the ratio holds. */
-  max-width: 420px;
+  aspect-ratio: ${({ $ratio }) => $ratio || "16 / 9"};
+  /* Portrait/square frames are capped so their height (~420px) stays close
+     to the 16:9 rows, and centred in the image column. */
+  max-width: ${({ $maxWidth }) => $maxWidth || "none"};
+  justify-self: center;
   overflow: hidden;
-  /* The parallelogram is mirrored on reversed rows so its slanted leading
-     edge always faces the text column and the accent border reads the same
-     way down the page. */
-  clip-path: ${({ $reverse }) =>
-    $reverse
-      ? "polygon(0% 0%, 75% 0%, 100% 100%, 25% 100%)"
-      : "polygon(25% 0%, 100% 0%, 75% 100%, 0% 100%)"};
   border: 2px solid var(--clr-accent);
-
-  @media screen and (max-width: 48em) {
-    /* ~350px tall on mobile */
-    max-width: 262px;
-  }
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
 
   img {
-    object-fit: cover;
-    /* Anchored above centre: heads sit in the upper half of a portrait crop. */
-    object-position: center 20%;
+    /* 16:9 artwork: contain, so baked-in lettering is never trimmed. */
+    object-fit: ${({ $ratio }) => ($ratio ? "cover" : "contain")};
+    object-position: ${({ $focus }) => $focus || "center"};
   }
 `;
 
-/**
- * Image column is pinned to the headshot's capped width so it can no longer
- * dictate the row; the text column takes the remaining space at a readable
- * measure rather than being squeezed by a 50/50 split.
- */
+/* Image and text alternate sides by index; stacks below 62em. */
 const MemberGrid = styled.div`
   display: grid;
   grid-template-columns: ${({ $reverse }) =>
-    $reverse ? "minmax(0, 1fr) minmax(0, 420px)" : "minmax(0, 420px) minmax(0, 1fr)"};
+    $reverse ? "minmax(0, 1fr) minmax(0, 540px)" : "minmax(0, 540px) minmax(0, 1fr)"};
   gap: 3rem;
   align-items: center;
   width: 100%;
 
-  /* Image and text swap sides on alternate rows for visual rhythm. */
-  .headshot-col {
+  .image-col {
     order: ${({ $reverse }) => ($reverse ? 2 : 1)};
   }
 
   .text-col {
     order: ${({ $reverse }) => ($reverse ? 1 : 2)};
-    justify-self: ${({ $reverse }) => ($reverse ? "end" : "start")};
   }
 
-  /* Below ~62em the 420px image leaves too little room for the bio, so the
-     row stacks. Stacked rows never alternate. */
   @media screen and (max-width: 62em) {
     grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
     gap: 1.5rem;
 
-    .headshot-col,
+    .image-col,
     .text-col {
       order: initial;
-      justify-self: center;
     }
   }
 `;
@@ -102,62 +72,76 @@ const MemberGrid = styled.div`
 const TeamList = styled.div`
   max-width: 1150px;
   margin: 0 auto;
+  /* Clear space between the section heading and the first card. */
+  padding-top: 48px;
   display: grid;
-  gap: 70px;
+  /* One rhythm for slanted and wide cards alike. */
+  gap: 90px;
 
   @media screen and (max-width: 48em) {
-    gap: 48px;
+    gap: 64px;
   }
 `;
 
 const Text = styled.div`
+  text-align: left;
+  /* Same measure on every card, so no paragraph runs to the container edge. */
+  width: 100%;
+  max-width: 58ch;
+  justify-self: center;
+
+  h3,
+  h4,
+  p {
+    margin: 0;
+  }
+
+  > div {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
   h4 {
     color: var(--txt-dark-secondary);
   }
 
-  max-width: 560px;
-
   p {
-    width: 100%;
+    line-height: 1.7;
   }
 
   @media screen and (max-width: 48em) {
-    text-align: center;
+    padding: 0 0.5rem;
   }
 `;
 
 const TeamMember = (props) => {
-  // Odd rows (0-indexed even) keep image-left; every other row flips.
+  // Even index: image left. Odd index: image right.
   const reverse = props.index % 2 === 1;
 
   return (
-    <Wrapper>
-      <MemberGrid $reverse={reverse}>
-        <HeadshotFrame className="headshot-col" $reverse={reverse}>
-          <Image
-            className="headshot-img-desktop"
-            src={props.img}
-            alt={props.alt}
-            fill
-            /* Mobile pulls a ~262px rendition, desktop ~420px; next/image
-               builds the srcset from the untouched original. */
-            sizes="(max-width: 48em) 262px, 420px"
-          />
-        </HeadshotFrame>
-        <Text className="text-col">
-          <div>
-            <h3 className="headline accent">{props.name}</h3>
-            {/* <img
-              className="headshot-img-mobile"
-              src={props.img}
-              alt={props.alt}
-            /> */}
-            <h4 className="subhead caps bold">{props.role}</h4>
-          </div>
-          <p>{props.description}</p>
-        </Text>
-      </MemberGrid>
-    </Wrapper>
+    <MemberGrid $reverse={reverse}>
+      <Frame
+        className="image-col"
+        $focus={props.focus}
+        $ratio={props.ratio}
+        $maxWidth={props.frameMaxWidth}
+      >
+        <Image
+          src={props.img}
+          alt={props.alt}
+          fill
+          sizes="(max-width: 62em) 100vw, 540px"
+        />
+      </Frame>
+      <Text className="text-col">
+        <div>
+          <h3 className="headline accent">{props.name}</h3>
+          <h4 className="subhead caps bold">{props.role}</h4>
+        </div>
+        <p>{props.description}</p>
+      </Text>
+    </MemberGrid>
   );
 };
 
@@ -172,15 +156,15 @@ export default function Team() {
           <TeamList>
             <TeamMember
               index={0}
-              img="/team/jan-headshot.jpg"
-              alt="Jan, partner of inner spirit photography"
+              img="/team/new-jan-headshot.webp"
+              alt="Jan Howells-Laurie, smiling softly with tousled blonde hair, framed by large textured grey lettering reading JAN."
               name="Jan Howells-Laurie"
               role="Partner & Office admin"
               description="Jan is the behind-the-scenes person who helped build Inner Spirit. She has done makeup, hairstyling, and retouching in the past. Now, she may be the first friendly face who greets you when you arrive."
             />
             <TeamMember
               index={1}
-              img="/team/fran.jpg"
+              img="/team/new-fran.webp"
               alt="Fran, expert photo retouched of inner spirit photography"
               name="Fran Williams"
               role="Expert retoucher, printer, and operations manager"
@@ -188,15 +172,18 @@ export default function Team() {
             />
             <TeamMember
               index={2}
-              img="/team/adrienne-headshot-2.jpg"
-              alt="Makeup artist and hairstylist of inner spirit photography"
+              img="/team/new-makeup-hair.webp"
+              alt="Makeup and hair styling at Inner Spirit Photography: a blonde woman with glamorous waves has her hair brushed, blush and eyeshadow applied and lipstick touched up by several hands, in front of large red lettering reading Makeup & Hair."
               name="Adrienne Furrie"
-              role="Makeup artist and hairstylist"
-              description="Adrienne has worked with the top stylists and photographers in North America for over 20 years. Her comforting approach complements her tremendous makeup skill and hairstyling. She is our warm-up act giving you your first rush of confidence."
+              role="Makeup Artists and Hair Styling"
+              description="You will love our warm-up act, the makeup and hairstylists team. They'll ask about your look, then apply the perfect makeup and hairstyle to match it. You will enjoy the relaxing experience as they do breathtaking makeup that will thrill you yet still looks like you. It is always the start of an exciting adventure."
             />
             <TeamMember
               index={3}
               img="/team/melody-headshot.jpg"
+              ratio="3 / 4"
+              frameMaxWidth="315px"
+              focus="center 40%"
               alt="Body paint artist of inner spirit photo"
               name="Melody Kielek"
               role="Body paint artist"
@@ -205,7 +192,7 @@ export default function Team() {
             />
             <TeamMember
               index={4}
-              img="/team/bonnie-headshot.jpg"
+              img="/team/new-bonnie-headshot.webp"
               alt="Registered Psychologist with inner spirit photo"
               name="Bonnie Sullivan, Ph.D"
               role="Registered Psychologist"

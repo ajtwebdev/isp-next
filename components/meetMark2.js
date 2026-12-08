@@ -4,10 +4,23 @@ import styled from "styled-components";
 import { ButtonUnderline } from "./buttons";
 import Awards from "./awards";
 import Image from "next/image";
+import { Frame } from "./team";
 
+/* Typography matches the team cards (components/team.js); the h2 is a touch
+   larger because this is a main section heading. */
 const Text = styled.div`
+  text-align: left;
+
+  h2 {
+    font-size: calc(var(--fs-1) * 1.15);
+  }
+
   h3 {
     color: var(--txt-dark-secondary);
+  }
+
+  p {
+    line-height: 1.7;
   }
 `;
 
@@ -15,24 +28,15 @@ const Stats = styled.div`
   color: var(--clr-accent);
 `;
 
-const FlexDesktop = styled.div`
-  display: flex;
+/* Same row as a team card: text left, 540px image column right, centred. */
+const GridDesktop = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+  gap: 3rem;
   align-items: center;
+
   @media screen and (max-width: 74em) {
     display: none;
-  }
-
-  & > * {
-    width: 100%;
-  }
-
-  & > * + * {
-    margin-left: 2em;
-
-    @media screen and (max-width: 74em) {
-      margin-left: 0;
-      margin-top: var(--spacer);
-    }
   }
 `;
 
@@ -41,11 +45,10 @@ const FlexMobile = styled.div`
   @media screen and (min-width: 74em) {
     display: none;
   }
-`;
 
-const MarkImg = styled.div`
-  img {
-    max-height: 600px;
+  & > * {
+    width: 100%;
+    min-width: 0;
   }
 `;
 
@@ -53,7 +56,7 @@ export default function MeetMark2() {
   return (
     <Section>
       <Container id="mark">
-        <FlexDesktop>
+        <GridDesktop>
           <Text className="spacing">
             <div>
               <h2 className="headline accent">meet mark laurie</h2>
@@ -86,31 +89,29 @@ export default function MeetMark2() {
               getting Lucy to hike is still a work in progress…)
             </p>
           </Text>
-          <MarkImg>
+          <Frame>
             <Image
-              className="stretch"
-              height={625}
-              width={500}
-              src="/mark-nude-boudoir-photographer-calgary.gif"
+              src="/team/new-mark.webp"
               alt="nude and boudoir photographer in calgary, AB"
+              fill
+              sizes="540px"
             />
-          </MarkImg>
-        </FlexDesktop>
+          </Frame>
+        </GridDesktop>
         <FlexMobile>
           <Text className="spacing">
             <h2 className="headline">
               meet mark laurie, <br />
               <span className="italics accent">your boudoir photographer</span>
             </h2>
-            <div>
+            <Frame>
               <Image
-                className="stretch"
-                height={625}
-                width={500}
-                src="/mark-nude-boudoir-photographer-calgary.gif"
+                src="/team/new-mark.webp"
                 alt="nude and boudoir photographer in calgary, AB"
+                fill
+                sizes="100vw"
               />
-            </div>
+            </Frame>
             <p>
               It’s Mark’s intuition and emotional presence with clients that
               makes the Inner Spirit Photography experience life-changing.
